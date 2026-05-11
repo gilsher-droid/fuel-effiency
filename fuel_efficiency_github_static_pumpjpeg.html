@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>צריכת דלק - גרסה עצמאית ל-GitHub</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        /* --- הגדרות כלליות --- */
+        body { 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            background-color: #f4f7f9; 
+            margin: 0; 
+            padding: 40px; 
+            color: #333;
+            padding-bottom: 100px; 
+        }
+
+        .container { 
+            display: flex; 
+            max-width: 1300px; 
+            margin: auto; 
+            gap: 30px; 
+            align-items: stretch; /* מותח את שתי העמודות לאותו גובה בדיוק */
+            position: relative; 
+            left: -60px; 
+        }
+
+        /* צד ימין - כרטיס הטקסט */
+        .content-card { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); 
+            flex: 1;
+            font-size: 14.5px;
+            display: flex;
+            flex-direction: column; /* מסדר את התוכן בטור */
+        }
+
+        h1 { 
+            color: #2c3e50; 
+            font-size: 28px; 
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+
+        p {
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .pump-img { 
+            display: block; 
+            margin: 20px auto; 
+            max-width: 220px; 
+            border: 1px solid #ddd;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.05);
+        }
+
+        ul, ol { 
+            padding-right: 20px;
+        }
+
+        li { 
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        /* --- אזור התשובות --- */
+        .answer-section {
+            margin-top: auto; /* דוחף את אזור התשובות לתחתית הכרטיס */
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .answer-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        #user-answer-input {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            border: 1px solid #ccd6dd;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 15px;
+            resize: vertical;
+            box-sizing: border-box;
+            background-color: #fcfdfe;
+        }
+
+        .submit-answer-btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+
+        .submit-answer-btn:hover {
+            background-color: #0056b3;
+        }
+
+        /* צד שמאל - אזור הכלים */
+        .tools-area { 
+            flex: 1.1; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 20px; 
+        }
+
+        .tool-box { 
+            background: white; 
+            border: 1px solid #b2c2d1; 
+            border-radius: 4px; 
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tool-header { 
+            background: #a3bdcf; 
+            padding: 10px 15px; 
+            font-weight: bold; 
+            color: #333;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .graph-container {
+            position: relative;
+            background: white;
+            padding: 20px;
+            cursor: crosshair;
+            display: flex;
+            justify-content: center;
+        }
+
+        .tooltip {
+            position: fixed;
+            background: rgba(44, 62, 80, 0.95);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 1000;
+            direction: ltr;
+        }
+
+        .marker-point { 
+            fill: #ff5722; 
+            stroke: white; 
+            stroke-width: 2; 
+            display: none; 
+        }
+
+        .function-tool-container {
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .function-plot-area {
+            flex: 1.5;
+            height: 350px;
+            border: 1px solid #ccc;
+        }
+
+        .table-and-input-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .table-scroll {
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+        }
+
+        .function-table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 14px;
+        }
+
+        .function-table th {
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+        
+        .function-table td {
+            border: 1px solid #eee;
+            padding: 5px;
+            text-align: center;
+        }
+
+        .function-control {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: auto;
+        }
+
+        input[type="text"]#formulaInput {
+            border: 1px solid #ccc;
+            padding: 5px;
+            width: 100%;
+            direction: ltr;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        
+        .table-step-container {
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        input[type="number"]#tableStep {
+            width: 50px;
+            padding: 4px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .add-btn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="tooltip" class="tooltip"></div>
+
+<div class="container">
+    <div class="content-card">
+        <h1>צריכת דלק</h1>
+        <p>משפחה יצאה לטיול ארוך. לפני שיצאו מהעיר, הם מילאו את מיכל הדלק בתחנת דלק ליד הבית. הגרף משמאל מתאר את התלות של כמות הדלק שנותרה במיכל במרחק שהם עברו.</p>
+        
+        <img class="pump-img" src="pump.jpeg" alt="תמונת משאבה">
+
+        <ol id="task-questions">
+            <li>תארו את הקשר בין כמות הדלק שנותרה במיכל לבין המרחק שעברה המכונית. השתמשו במילים, בטבלת ערכים ובחוק התאמה.</li>
+            <li>מהי קיבולת המיכל (כמות הדלק במיכל כשהוא מלא)?</li>
+            <li>כמה קילומטרים המכונית יכולה לנסוע על ליטר דלק אחד?</li>
+            <li>מהו המרחק המקסימלי שהמשפחה יכולה לנסוע לפני שתצטרך לתדלק שוב?</li>
+            <li>תארו כיצד הגרף ישתנה אם:
+                <ul>
+                    <li>קיבולת המיכל היתה גדלה.</li>
+                    <li>יעילות צריכת הדלק היתה גבוהה יותר.</li>
+                </ul>
+            </li>
+        </ol>
+
+        <div class="answer-section">
+            <label class="answer-label" for="user-answer-input">כתבו כאן את התשובות שלכם:</label>
+            <div style="font-size:13px; color:#607080; margin-bottom:8px;">גרסה זו עובדת ישירות בדפדפן ואינה דורשת שרת או חיבור AI.</div>
+            <textarea id="user-answer-input" placeholder="לדוגמה: קיבולת המיכל היא..."></textarea>
+            <button class="submit-answer-btn" onclick="showAnswerNote()">שמור תשובה / הצג הנחיה</button>
+            <div id="local-feedback-note" style="margin-top:12px; padding:12px; border-radius:8px; background:#eef6ff; border:1px solid #b6d7ff; display:none; line-height:1.6;"></div>
+        </div>
+    </div>
+
+    <div class="tools-area">
+        <div class="tool-box">
+            <div class="tool-header">גרף נתוני נסיעה</div>
+            <div class="graph-container">
+                <svg id="interactiveGraph" width="550" height="350" viewBox="0 0 550 350">
+                    <line x1="60" y1="30" x2="60" y2="280" stroke="#000" stroke-width="2" /> 
+                    <line x1="60" y1="280" x2="520" y2="280" stroke="#000" stroke-width="2" />
+                    <text x="50" y="35" text-anchor="end" font-size="14">60</text>
+                    <text x="50" y="285" text-anchor="end" font-size="14">0</text>
+                    <text x="25" y="155" font-size="16" transform="rotate(-90 25 155)">דלק במיכל (ל')</text>
+                    <text x="520" y="305" text-anchor="middle" font-size="14">400</text>
+                    <text x="290" y="335" text-anchor="middle" font-size="16">מרחק (ק"מ)</text>
+                    
+                    <line x1="60" y1="35" x2="520" y2="198.3" stroke="blue" stroke-width="4" id="mainLine" />
+                    <circle id="trackPoint" r="6" class="marker-point" />
+                </svg>
+            </div>
+        </div>
+
+        <div class="tool-box" style="flex: 1;">
+            <div class="tool-header">כלי לייצוג פונקציות</div>
+            <div class="function-tool-container">
+                <div id="functionPlot" class="function-plot-area"></div>
+                <div class="table-and-input-area">
+                    <div class="table-scroll" id="table-scroll-container">
+                        <table class="function-table">
+                            <thead><tr><th>x</th><th>f₁</th></tr></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="function-control">
+                        <input type="text" id="formulaInput" value="" placeholder="הכנס נוסחה">  
+                        <div class="table-step-container">
+                            <span>צעד טבלה:</span>
+                            <input type="number" id="tableStep" value="10" min="1" step="1">
+                        </div>
+                        <button class="add-btn" id="addBtn">עדכן גרף וטבלה</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    // --- הוספת משתנים גלובליים למעקב זמנים ---
+    const missionStartTime = Date.now(); 
+    let lastFormulaUpdateTime = 0;
+
+    // --- לוגיקת האתר המקורית ---
+    const apiKey = "AIzaSyC2Z8r15-xX8tcnUROXNirpjFxFoiBfD3A";
+    const svg = document.getElementById('interactiveGraph');
+    const dot = document.getElementById('trackPoint');
+    const tip = document.getElementById('tooltip');
+
+    // --- אירוע מעקב: GRAPH_HOVER ---
+    let hoverTimer;
+    svg.addEventListener('mousemove', (e) => {
+        const rect = svg.getBoundingClientRect();
+        const xPos = e.clientX - rect.left;
+        
+        // ציור ה-Tooltip המקורי
+        if (xPos >= 60 && xPos <= 520) {
+            const distance = Math.round((xPos - 60) * (400 / 460));
+            const fuel = (60 - (distance * 0.1)).toFixed(1); 
+            const yPosOnLine = 35 + (xPos - 60) * ((198.3 - 35) / 460);
+            dot.setAttribute('cx', xPos);
+            dot.setAttribute('cy', yPosOnLine);
+            dot.style.display = 'block';
+            tip.innerHTML = `מרחק: ${distance} ק"מ | דלק: ${fuel} ל'`;
+            tip.style.opacity = '1';
+            tip.style.left = (e.clientX + 15) + 'px';
+            tip.style.top = (e.clientY + 15) + 'px';
+
+            // מנגנון ה-Hover שלנו ללוגים
+            clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(() => {
+                sendLog("GRAPH_HOVER", { 
+                    x_pixel: Math.round(xPos), 
+                    estimated_distance_km: distance,
+                    estimated_fuel: fuel
+                });
+            }, 1500);
+        }
+    });
+
+    svg.addEventListener('mouseleave', () => { 
+        tip.style.opacity = '0'; 
+        dot.style.display = 'none'; 
+        clearTimeout(hoverTimer); // ביטול ה-Hover טיימר כשיוצאים מהגרף
+    });
+
+    // פונקציית שליחת התשובה ל-AI
+    /*async function submitToAI() { 
+        const answer = document.getElementById('user-answer-input').value;
+        if (!answer.trim()) return alert("אנא כתבו תשובה לפני השליחה.");
+        
+        document.getElementById('ai-chat-window').style.display = 'flex';
+        addMessageToScreen('user', "הנה התשובות שלי: " + answer);
+        
+        // שליחת לוג לשרת
+        sendLog("SUBMIT_ANSWER", { answer: answer });
+        
+        const aiAnswer = await processGeminiCall("התלמיד כתב את התשובה הבאה למשימת צריכת הדלק: " + answer + ". הערך את תשובתו בצורה דיאלוגית ומעודדת מבלי לתת ישר את כל התשובות הנכונות.");
+        addMessageToScreen('ai', aiAnswer);
+    }*/
+
+
+	async function submitToAI() { 
+		const answer = document.getElementById('user-answer-input').value;
+		if (!answer.trim()) return alert("אנא כתבו תשובה לפני השליחה.");
+		
+		// איסוף השאלות מהדף
+		const questionsText = document.getElementById('task-questions').innerText;
+		
+		document.getElementById('ai-chat-window').style.display = 'flex';
+		addMessageToScreen('user', "הנה התשובות שלי: " + answer);
+		
+		sendLog("SUBMIT_ANSWER", { answer: answer });
+		
+		// בניית פרומפט מלא שכולל את השאלות
+		const fullPrompt = `
+			הנה המשימה שהתלמיד התבקש לבצע:
+			${questionsText}
+			
+			התלמיד ענה את התשובה הבאה:
+			${answer}
+			
+			אנא הערך את תשובתו בצורה דיאלוגית ומעודדת כחונך בבית ספר תפן. 
+			שים לב אם הוא ענה על כל הסעיפים והאם התשובות נכונות מתמטית, אך אל תיתן לו את הפתרון המלא מיד.
+		`;
+		
+		const aiAnswer = await processGeminiCall(fullPrompt);
+		addMessageToScreen('ai', aiAnswer);
+	}
+
+
+
+    // ניהול צ'אט
+    const bubble = null;
+    const chatWin = null;
+    
+    // --- אירוע מעקב: AI_TUTOR_OPENED ---
+    if (bubble) bubble.onclick = () => {
+        chatWin.style.display = 'flex';
+        const timeElapsedSeconds = Math.round((Date.now() - missionStartTime) / 1000);
+        const currentFormula = document.getElementById('formulaInput').value || "לא נכתבה עדיין";
+        
+        sendLog("AI_TUTOR_OPENED", { 
+            timeElapsedSeconds: timeElapsedSeconds, 
+            currentFormula: currentFormula 
+        });
+    };
+    
+    if (document.getElementById('close-chat')) document.getElementById('close-chat').onclick = () => chatWin.style.display = 'none';
+
+    function addMessageToScreen(role, text) {
+        const div = document.createElement('div');
+        div.className = `chat-message ${role}`;
+        let formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        formattedText = formattedText.replace(/\n/g, '<br>');
+        div.innerHTML = formattedText;
+        const container = document.getElementById('ai-chat-messages');
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    async function processGeminiCall(fullPrompt) {
+        try {
+            const response = await fetch('#', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: fullPrompt })
+            });
+
+            const data = await response.json();
+            return data.text; 
+        } catch (error) {
+            console.error("Error calling local server:", error);
+            return "מצטער, חלה שגיאה בחיבור לשרת.";
+        }
+    }
+    
+    async function sendLog(action, details) {
+        try {
+            await fetch('#', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action, details })
+            });
+        } catch (e) {
+            console.error("Failed to send log", e);
+        }
+    }
+
+    if (document.getElementById('ai-send-btn')) document.getElementById('ai-send-btn').onclick = async () => { 
+        const val = document.getElementById('ai-user-input').value;
+        if (val) { 
+            addMessageToScreen('user', val); 
+            sendLog("AI_QUESTION", { question: val }); 
+            document.getElementById('ai-user-input').value = ''; 
+            const aiAnswer = await processGeminiCall(val); 
+            addMessageToScreen('ai', aiAnswer); 
+        }
+    };
+
+    // --- כלי הפונקציות: פיענוח חכם וציור הגרף ---
+    function evaluateFormula(expr, xVal) {
+        if (!expr) return null;
+        let cleanExpr = expr.replace(/\s+/g, '').toLowerCase();
+        
+        cleanExpr = cleanExpr.replace(/([0-9\.]+)(x)/g, "$1*$2");
+        if (cleanExpr.startsWith('x')) cleanExpr = '1*x' + cleanExpr.substring(1);
+        if (cleanExpr.startsWith('-x')) cleanExpr = '-1*x' + cleanExpr.substring(2);
+
+        try {
+            const result = new Function('x', 'return ' + cleanExpr)(xVal);
+            return isNaN(result) ? null : result;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function updatePlot() {
+        const formula = document.getElementById('formulaInput').value;
+        const stepVal = parseFloat(document.getElementById('tableStep').value) || 10;
+        
+        // --- אירוע מעקב: FORMULA_SYNTAX_ERROR ---
+        // נבדוק פעם אחת אם יש שגיאת תחביר לפני שאנחנו מריצים את הלולאה על כל ערכי ה-X
+        if (formula.trim() !== '') {
+            let cleanExpr = formula.replace(/\s+/g, '').toLowerCase();
+            cleanExpr = cleanExpr.replace(/([0-9\.]+)(x)/g, "$1*$2");
+            if (cleanExpr.startsWith('x')) cleanExpr = '1*x' + cleanExpr.substring(1);
+            if (cleanExpr.startsWith('-x')) cleanExpr = '-1*x' + cleanExpr.substring(2);
+            try {
+                new Function('x', 'return ' + cleanExpr)(0); // נסיון פיענוח עם x=0
+            } catch (error) {
+                sendLog("FORMULA_SYNTAX_ERROR", { 
+                    attemptedFormula: formula, 
+                    errorMsg: error.message 
+                });
+            }
+        }
+
+        const x = [], y = [];
+        const plotX = [], plotY = [];
+
+        for(let i = 0; i <= 100 * stepVal; i += stepVal) { 
+            x.push(i); 
+            let val = evaluateFormula(formula, i);
+            
+            if (val !== null) {
+                y.push(val.toFixed(1));
+                plotX.push(i);
+                plotY.push(val);
+            } else {
+                y.push('-');
+            }
+        }
+
+        Plotly.newPlot('functionPlot', [{x: plotX, y: plotY, mode:'lines', line:{color:'#f29a76', width: 3}}], {margin:{t:10,b:30,l:40,r:10}, height:340});
+        
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = x.map((xv, i) => `<tr><td>${xv}</td><td>${y[i]}</td></tr>`).join('');
+        
+        // עדכון קובץ יומן
+        sendLog("UPDATE_FORMULA", { formula: formula });
+        
+        // שמירת זמן העדכון עבור בדיקת אירוע REPRESENTATION_SWITCH
+        lastFormulaUpdateTime = Date.now();
+    }
+
+    document.getElementById('addBtn').onclick = updatePlot;
+    document.getElementById('formulaInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') updatePlot(); });
+    window.onload = updatePlot;
+
+    // --- אירוע מעקב: CHANGE_TABLE_STEP ---
+    const tableStepInput = document.getElementById('tableStep');
+    let currentStepValue = tableStepInput.value;
+    tableStepInput.addEventListener('change', (e) => {
+        const newStepValue = e.target.value;
+        sendLog("CHANGE_TABLE_STEP", { oldStep: currentStepValue, newStep: newStepValue });
+        currentStepValue = newStepValue;
+        updatePlot(); // כדי שהגרף יתעדכן ישר כשמשנים את הצעד
+    });
+
+    // --- אירוע מעקב: REPRESENTATION_SWITCH ---
+    const tableScrollContainer = document.getElementById('table-scroll-container');
+    tableScrollContainer.addEventListener('mouseenter', () => {
+        if (lastFormulaUpdateTime > 0) {
+            const timeSinceFormulaUpdate = Date.now() - lastFormulaUpdateTime;
+            if (timeSinceFormulaUpdate < 3000) {
+                sendLog("REPRESENTATION_SWITCH", { 
+                    timeGapMs: timeSinceFormulaUpdate,
+                    details: "התלמיד ניגש לטבלה מיד לאחר עדכון הנוסחה האלגברית."
+                });
+                lastFormulaUpdateTime = 0; // איפוס כדי למנוע כפילויות
+            }
+        }
+    });
+
+</script>
+
+<script>
+// --- GitHub static version overrides ---
+function submitToAI() { return showAnswerNote(); }
+function showAnswerNote() {
+    const answer = document.getElementById('user-answer-input').value;
+    const note = document.getElementById('local-feedback-note');
+    if (!answer.trim()) {
+        alert("אנא כתבו תשובה לפני השליחה.");
+        return;
+    }
+    note.style.display = 'block';
+    note.innerHTML = "<strong>הנחיה לבדיקה עצמית:</strong><br>בדקו האם עניתם על כל הסעיפים: קיבולת המיכל, קילומטרים לליטר, מרחק מקסימלי, חוק התאמה, ותיאור מילולי של הקשר. נסו להשוות בין הגרף, הטבלה והביטוי האלגברי שכתבתם.";
+}
+async function sendLog(action, details) { return; }
+async function processGeminiCall(fullPrompt) { return "גרסה זו אינה מחוברת לחונך AI."; }
+</script>
+
+</body>
+</html>
